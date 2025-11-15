@@ -1,0 +1,2 @@
+fastapi uvicorn opencv-python numpy torch torchvision Pillow
+face_recognition transformers python-multipart
