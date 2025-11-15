@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deepfake Detector</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background-color: #f4f7f6; }
+        .container { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); text-align: center; max-width: 500px; width: 90%; }
+        h1 { color: #333; }
+        input[type="file"] { border: 1px solid #ccc; padding: 10px; border-radius: 6px; width: calc(100% - 22px); }
+        button { background-color: #007bff; color: white; border: none; padding: 12px 20px; border-radius: 6px; font-size: 16px; cursor: pointer; margin-top: 1rem; transition: background-color 0.2s; }
+        button:hover { background-color: #0056b3; }
+        #result { margin-top: 1.5rem; font-size: 1.2rem; min-height: 50px; padding: 10px; border-radius: 6px; }
+        .real { color: #28a745; border: 1px solid #28a745; background-color: #e9f7ef; }
+        .fake { color: #dc3545; border: 1px solid #dc3545; background-color: #fce8e6; }
+        .loading { color: #666; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Upload Video to Detect Deepfake</h1>
+        <form id="upload-form">
+            <input type="file" name="video" id="video-file" accept="video/*" required>
+            <button type="submit">Analyze Video</button>
+        </form>
+        <div id="result">
+            </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('upload-form');
+        const resultDiv = document.getElementById('result');
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const videoFile = document.getElementById('video-file').files[0];
+            if (!videoFile) {
+                resultDiv.textContent = 'Please select a video file.';
+                return;
+            }
+
+            resultDiv.textContent = 'Analyzing... This may take a moment. ⏳';
+            resultDiv.className = 'loading';
+
+            const formData = new FormData();
+            formData.append('video', videoFile);
+
+            try {
+                const response = await fetch('/detect', {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    resultDiv.textContent = `Result: ${data.result} (Confidence: ${data.confidence})`;
+                    resultDiv.className = data.result === 'REAL' ? 'real' : 'fake';
+                } else {
+                    const errorData = await response.json();
+                    resultDiv.textContent = `Error: ${errorData.detail || 'Failed to analyze video.'}`;
+                    resultDiv.className = 'fake';
+                }
+            } catch (error) {
+                resultDiv.textContent = 'An unexpected error occurred.';
+                resultDiv.className = 'fake';
+                console.error('Error:', error);
+            }
+        });
+    </script>
+</body>
+</html>
